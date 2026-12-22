@@ -1,0 +1,26 @@
+name: Verify native touch prototype
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'prototype/**'
+      - '.github/workflows/prototype-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-check:
+    if: github.event.repository.private == false
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Portable input behavior tests
+        run: |
+          clang++ -std=c++17 -Wall -Wextra -Werror -pedantic prototype/test_touch.cpp -o /tmp/zwei-touch-test
+          /tmp/zwei-touch-test
+      - name: Compile native UIKit overlay (iPhone target, no signing)
+        run: |
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos clang++ -std=c++17 -arch arm64 -isysroot "$SDK" -miphoneos-version-min=15.0 -fobjc-arc -c prototype/ios/ZTouchOverlay.mm -o /tmp/ZTouchOverlay.o
+          lipo -verify_arch arm64 /tmp/ZTouchOverlay.o

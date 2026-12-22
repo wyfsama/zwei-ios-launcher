@@ -24,5 +24,16 @@ int main() {
     assert(m.begin(9,{.9,.13})); assert(m.output().down(Action::Menu));
     m.setMenuMode(false); assert(!m.output().down(Action::Menu));
     assert(!m.begin(10,{.5,.1})); assert(!m.begin(11,{NAN,.6}));
+    // 800x340 is representative of a wide safe area, not device measurements.
+    m.resize(800,340);
+    assert(m.begin(12,{.2,.65}));
+    m.move(12,{.2+20.0/800,.65}); double horizontal=m.output().stick.x;
+    m.move(12,{.2,.65+20.0/340}); double vertical=m.output().stick.y;
+    assert(std::abs(horizontal-vertical)<1e-10);
+    assert(horizontal>0 && horizontal<1);
+    m.resize(340,800); assert(m.output().stick.x==0 && m.output().stick.y==0);
+    assert(!m.canStartAt({.5,.1}));
+    assert(m.canStartAt({.88,.69}));
+    m.setMenuMode(true); assert(!m.canStartAt({.88,.69}) && m.canStartAt({.9,.13}));
     std::cout << "PASS: joystick, simultaneous actions, cancellation, reference ownership, deadzone, clamping, state transitions and invalid input\n";
 }
