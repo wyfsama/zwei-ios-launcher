@@ -23,7 +23,7 @@
 
 1. 查看 [Actions](https://github.com/wyfsama/zwei-ios-launcher/actions)，查最新实际运行、commit、job 步骤与日志，不重复触发已有排队/运行中的任务。
 2. `.github/workflows/ios.yml` 负责未签名 IPA；`.github/workflows/prototype-check.yml` 负责 C++ 测试与 arm64 iPhone SDK 编译 UIKit 对象。
-3. 初始 macos-latest ARM64 两个任务因 Runner 没有分配而失败，非 C++/Objective-C++ 编译错误。已切换 GitHub 免费标准 `macos-26-intel` 交叉编译 arm64。近期运行：[IPA #2](https://github.com/wyfsama/zwei-ios-launcher/actions/runs/51063088239) 已完成源码编译，但归档链接失败：CMake 的 lib/Release 与 Xcode Archive 的 UninstalledProducts/iphoneos 不一致。已改为常规 Release device build 后直接打包 .app，尚待新运行验证。[触控 SDK #3](https://github.com/wyfsama/zwei-ios-launcher/actions/runs/51064950476) 已通过。
+3. 初始 macos-latest ARM64 两个任务因 Runner 没有分配而失败，非 C++/Objective-C++ 编译错误。已切换 GitHub 免费标准 `macos-26-intel` 交叉编译 arm64。近期运行：[IPA #2](https://github.com/wyfsama/zwei-ios-launcher/actions/runs/51063088239) 已完成源码编译，但归档链接失败：CMake 的 lib/Release 与 Xcode Archive 的 UninstalledProducts/iphoneos 不一致。已改为常规 Release device build 后直接打包 .app。21:47 [IPA #3](https://github.com/wyfsama/zwei-ios-launcher/actions/runs/51069227331) 成功，arm64、包标识和打包检查通过，三份文件上传成功。[未签名 IPA 与对应源码](https://github.com/wyfsama/zwei-ios-launcher/actions/runs/51069227331/artifacts/17552774955) 保留至 12 月 29 日；尚未真机签名或验证游戏。[触控 SDK #3](https://github.com/wyfsama/zwei-ios-launcher/actions/runs/51064950476) 已通过。
 4. 队列容量问题与编译代码错误要分开处理；重复容量失败不要无限重试或开启收费资源。拥有者要求公有免费 runner，工作流拒绝在私仓运行。每个修复须最小化、验证并记录依据。
 5. 构建成功后确认 `dist/Zwei-Offline-unsigned.ipa`、`dist/PPSSPP-Zwei-corresponding-source.tar.xz`、`dist/SHA256SUMS`。下载并运行包验证与校验和检查；未签名 IPA 不等于可直接在 iPhone 打开。
 
