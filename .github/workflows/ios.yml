@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/ios.yml'
+      - 'scripts/build.sh'
+      - 'scripts/apply.py'
+      - 'scripts/verify_ipa.py'
   workflow_dispatch:
 permissions:
   contents: read
