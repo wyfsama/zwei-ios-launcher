@@ -1,5 +1,9 @@
 name: Build offline iOS launcher
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ios.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -7,7 +11,7 @@ jobs:
   ios:
     # Private repositories can incur charges: fail closed.
     if: github.event.repository.private == false
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
