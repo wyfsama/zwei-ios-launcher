@@ -1,4 +1,6 @@
-# Zwei Offline（个人用 iOS 启动器）
+# Zwei Offline（双星物语 1 移动端适配实验）
+
+> 当前构建是 PSP 运行技术基线，不是最终原生手游适配。项目目标、Windows/PSP/AOT 路线比较、验收门槛见 [技术可行性记录](docs/architecture-feasibility.md)。独立触控原型位于 `prototype/`，目前仅通过宿主机测试，尚未接入游戏。
 基于 GPL-2.0-or-later 的 PPSSPP v2.0.1，非 Falcom 官方移植。没有游戏镜像、商标图、汉化补丁或 Apple 凭证。使用 PPSSPP 原有触屏和存档功能。
 
 ## 构建
