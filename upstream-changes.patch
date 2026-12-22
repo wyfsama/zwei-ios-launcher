@@ -1,0 +1,55 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 773b7c9..6bab3d4 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1704,6 +1704,11 @@ if(IOS AND NOT LIBRETRO)
+ 		message(STATUS "DevTeam: ${DEVELOPMENT_TEAM_ID} Icon: ${ICON_NAME} Target: ${TargetBin} Gold: ${GOLD} IAP: ${USE_IAP}")
+ 	endif()
+ 
++	# Local single-game launcher modification, 2026-12-22.
++	if(IOS AND NOT TVOS)
++		set(BUNDLE_IDENTIFIER "org.personal.zwei.psp")
++		set(DISPLAY_NAME "Zwei Offline")
++	endif()
+ 	# Copies the assets into the bundle, and injects the version into the plist.
+ 	add_custom_command(TARGET ${TargetBin} POST_BUILD
+ 		COMMAND echo "Creating ${APP_DIR_NAME}"
+diff --git a/Core/Config.cpp b/Core/Config.cpp
+index 26bcd17..8c73cb9 100644
+--- a/Core/Config.cpp
++++ b/Core/Config.cpp
+@@ -376,7 +376,7 @@ static constexpr ConfigSetting generalSettings[] = {
+ 		.Label(I18NCat::SYSTEM, "Play game launch animation like the PSP"),
+ 
+ 	ConfigSetting("DisableHTTPS", SETTING(g_Config, bDisableHTTPS), false, CfgFlag::DONT_SAVE),
+-	ConfigSetting("AutoLoadSaveState", SETTING(g_Config, iAutoLoadSaveState), 0, CfgFlag::PER_GAME)
++	ConfigSetting("AutoLoadSaveState", SETTING(g_Config, iAutoLoadSaveState), 2, CfgFlag::PER_GAME) // Local launcher: newest existing save, 2026-12-22.
+ 		.Label(I18NCat::SYSTEM, "Auto load savestate").Choices(autoLoadSaveStateNames),
+ 	ConfigSetting("EnableCheats", SETTING(g_Config, bEnableCheats), false, CfgFlag::PER_GAME | CfgFlag::REPORT)
+ 		.Label(I18NCat::SYSTEM, "Enable Cheats"),
+diff --git a/ios/SceneDelegate.mm b/ios/SceneDelegate.mm
+index d3eb409..fc23fa1 100644
+--- a/ios/SceneDelegate.mm
++++ b/ios/SceneDelegate.mm
+@@ -151,6 +151,21 @@ -(void) launchPPSSPP:(const std::string &)extraArgs {
+ 		startupPath = nsString;
+ 	}
+ 
++	// Local single-game launcher modification, 2026-12-22.
++	// Files supplied by the user stay in Documents, never in the app bundle.
++	// Do not override an explicit external file or internal restart command.
++	if (startupPath.length == 0 && extraArgs.empty() && self.window == nil) {
++		NSString *docs = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
++		for (NSString *name in @[@"Zwei.iso", @"Zwei.cso"]) {
++			NSString *candidate = [docs stringByAppendingPathComponent:name];
++			BOOL isDir = NO;
++			if ([[NSFileManager defaultManager] fileExistsAtPath:candidate isDirectory:&isDir] &&
++			    !isDir && [[NSFileManager defaultManager] isReadableFileAtPath:candidate]) {
++				startupPath = candidate;
++				break;
++			}
++		}
++	}
+ 	if (startupPath.length > 0) {
+ 		// Keep cold-start argv behavior aligned with processFilePath().
+ 		std::string startupPathUtf8(startupPath.UTF8String);

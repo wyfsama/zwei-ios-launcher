@@ -1,0 +1,8 @@
+dist/
+*.ipa
+*.iso
+*.cso
+*.chd
+*.pbp
+*.p12
+*.mobileprovision

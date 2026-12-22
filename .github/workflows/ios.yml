@@ -1,0 +1,21 @@
+name: Build offline iOS launcher
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    # Private repositories can incur charges: fail closed.
+    if: github.event.repository.private == false
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build unsigned arm64 iPhone IPA
+        run: bash scripts/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Zwei-offline-unsigned
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
