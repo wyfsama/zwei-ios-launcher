@@ -53,7 +53,7 @@ clang++ -std=c++17 -Wall -Wextra -Werror -pedantic prototype/test_touch.cpp -o /
 /tmp/zwei-touch-test
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
 xcrun --sdk iphoneos clang++ -std=c++17 -arch arm64 -isysroot "$SDK" -miphoneos-version-min=15.0 -fobjc-arc -c prototype/ios/ZTouchOverlay.mm -o /tmp/ZTouchOverlay.o
-lipo -verify_arch arm64 /tmp/ZTouchOverlay.o
+lipo /tmp/ZTouchOverlay.o -verify_arch arm64
 ```
 
 再运行实际 IPA 编译，保留失败日志：

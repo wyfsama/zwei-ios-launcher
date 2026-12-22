@@ -18,7 +18,7 @@ APP="$WORK/PPSSPP.xcarchive/Products/Applications/PPSSPP.app"
 test -f "$APP/PPSSPP"
 test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = org.personal.zwei.psp
 test "$(plutil -extract CFBundleDisplayName raw "$APP/Info.plist")" = "Zwei Offline"
-lipo -verify_arch arm64 "$APP/PPSSPP"
+lipo "$APP/PPSSPP" -verify_arch arm64
 mkdir -p "$WORK/package/Payload"
 ditto "$APP" "$WORK/package/Payload/PPSSPP.app"
 cp LICENSE.TXT "$WORK/package/Payload/PPSSPP.app/PPSSPP-LICENSE.txt"
