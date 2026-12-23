@@ -53,7 +53,7 @@
 }
 
 - (void)refreshZweiTouch {
-    BOOL enabled = GetUIState() == UISTATE_INGAME && !g_Config.bShowTouchControls
+    BOOL enabled = GetUIState() == UISTATE_INGAME
         && g_paramSFO.GetValueString("DISC_ID") == "ULJM05392";
     if (!enabled && !zweiTouch_.hidden) [zweiTouch_ cancelAllInputs];
     zweiTouch_.hidden = !enabled;

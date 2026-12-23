@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import subprocess
 import shutil
+import plistlib
 
 UPSTREAM = "267700baf996270cbc17dc8df31d6f817f6a25b2"
 def replace_once(text, before, after):
@@ -67,6 +68,23 @@ def patch(root):
     controller_text = replace_once(controller_text, "- (void)updateGesture {",
         '#include "ZweiTouch/ios/ZweiController.inc"\n\n- (void)updateGesture {')
     controller.write_text(controller_text)
+    # Launcher presentation on iPhone, 2026-12-23. Apply even with imported settings.
+    plist = root / "ios/PPSSPP-Info.plist"
+    info = plistlib.loads(plist.read_bytes())
+    info["UISupportedInterfaceOrientations"] = [
+        "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"]
+    plist.write_bytes(plistlib.dumps(info, sort_keys=False))
+    delegate = root / "ios/AppDelegate.mm"
+    signature = "supportedInterfaceOrientationsForWindow:(UIWindow *)window {"
+    delegate.write_text(replace_once(delegate.read_text(), signature,
+        signature + "\n\tif (!IS_IPAD()) return UIInterfaceOrientationMaskLandscape;"))
+    screen = root / "UI/EmuScreen.cpp"
+    pad = "root_ = CreatePadLayout(touch, bounds.w, bounds.h, &pauseTrigger_, &g_controlMapper);"
+    screen.write_text(replace_once(screen.read_text(), pad,
+        '#if PPSSPP_PLATFORM(IOS) && !PPSSPP_PLATFORM(TVOS)\n'
+        '\tif (g_paramSFO.GetValueString("DISC_ID") == "ULJM05392") {\n'
+        '\t\troot_ = new UI::AnchorLayout(new UI::LayoutParams(UI::FILL_PARENT, UI::FILL_PARENT));\n'
+        '\t} else\n#endif\n\t{\n\t\t' + pad + '\n\t}'))
     config_text = replace_once(conf.read_text(), 'ConfigSetting("AutoLoadSaveState", SETTING(g_Config, iAutoLoadSaveState), 0, CfgFlag::PER_GAME)',
         'ConfigSetting("AutoLoadSaveState", SETTING(g_Config, iAutoLoadSaveState), 2, CfgFlag::PER_GAME) // Local launcher: newest existing save, 2026-12-22.')
     for file, text in [(scene, scene_text), (cmake, cmake_text), (conf, config_text)]:

@@ -96,13 +96,14 @@
         UIBezierPath *knob=[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x+stick.x*r-thumb,c.y+stick.y*r-thumb,2*thumb,2*thumb)];
         [[UIColor colorWithWhite:1 alpha:.35] setFill]; [knob fill];
     }
-    NSArray<NSString *> *labels=@[@"○",@"×",@"□",@"START"];
+    NSArray<NSString *> *labels=@[@"主键",@"副键",@"辅助",@"开始"];
     for (NSUInteger i=0;i<labels.count;i++) {
         auto action=static_cast<zwei::Action>(i);
         if (_menu && action!=zwei::Action::Menu) continue;
         CGRect box=[self rectFor:zwei::TouchModel::buttonRegion(action)];
         UIBezierPath *p=[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:MIN(box.size.width,box.size.height)*.35];
-        [[UIColor colorWithWhite:1 alpha:_model.output().down(action)?.55:.22] setFill]; [p fill];
+        [[UIColor colorWithWhite:.08 alpha:_model.output().down(action)?.78:.52] setFill]; [p fill];
+        [[UIColor colorWithWhite:1 alpha:.65] setStroke]; [p stroke];
         NSDictionary *attrs=@{NSFontAttributeName:[UIFont boldSystemFontOfSize:MIN(16,box.size.height*.35)],NSForegroundColorAttributeName:UIColor.whiteColor};
         CGSize size=[labels[i] sizeWithAttributes:attrs];
         [labels[i] drawAtPoint:CGPointMake(CGRectGetMidX(box)-size.width/2,CGRectGetMidY(box)-size.height/2) withAttributes:attrs];
