@@ -114,20 +114,21 @@
         [gem stroke];
     }
     NSArray<NSString *> *labels=@[@"主键",@"副键",@"辅助",@"开始"];
-    NSArray<NSString *> *art=@[@"ZweiStar",@"ZweiLeaf",@"ZweiRibbon",@"ZweiRibbon"];
+    NSArray<NSString *> *art=@[@"ZweiStar",@"ZweiLeaf",@"ZweiLeaf",@"ZweiLeaf"];
     for (NSUInteger i=0;i<labels.count;i++) {
         auto action=static_cast<zwei::Action>(i);
         if (_menu && action!=zwei::Action::Menu) continue;
-        CGRect box=[self rectFor:zwei::TouchModel::buttonRegion(action)];
+        CGRect box=[self rectFor:_model.buttonRegion(action)];
         CGPoint c=CGPointMake(CGRectGetMidX(box),CGRectGetMidY(box));
-        CGFloat scale=state.down(action)?.84:.96;
+        CGFloat scale=state.down(action)?.76:.86;
         CGSize size=CGSizeMake(box.size.width*scale,box.size.height*scale);
-        [self drawArt:art[i] centeredAt:c inSize:size];
+        CGRect badge=CGRectMake(c.x-size.width/2,c.y-size.height*.45,size.width,size.height*.90);
+        [[UIImage imageNamed:art[i]] drawInRect:badge];
         BOOL primary=action==zwei::Action::Attack;
         if (primary) c.y-=MIN(size.width,size.height)*.07;
-        if (action==zwei::Action::Skill) c.x+=size.width*.05;
+        if (!primary) c.x+=size.width*.05;
         UIColor *ink=primary?[UIColor colorWithRed:.20 green:.12 blue:.18 alpha:1]:UIColor.whiteColor;
-        NSDictionary *attrs=@{NSFontAttributeName:[UIFont boldSystemFontOfSize:MIN(16,size.width*.20)],
+        NSDictionary *attrs=@{NSFontAttributeName:[UIFont boldSystemFontOfSize:MIN(14,size.width*.28)],
                               NSForegroundColorAttributeName:ink};
         CGSize text=[labels[i] sizeWithAttributes:attrs];
         [labels[i] drawAtPoint:CGPointMake(c.x-text.width/2,c.y-text.height/2) withAttributes:attrs];

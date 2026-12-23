@@ -22,10 +22,10 @@ class TouchModel {
     std::unordered_map<int,Finger> fingers_;
     std::optional<int> stickOwner_;
     Vec center_{}, stick_{};
-    double width_=1.0, height_=1.0;
+    double width_=800.0, height_=340.0;
     bool menu_=false;
     static constexpr double radius=.12, dead=.15;
-    static constexpr std::array<Rect,4> regions_{{{.82,.58,.14,.24},{.65,.43,.14,.20},{.66,.72,.14,.19},{.84,.06,.12,.19}}};
+    static constexpr unsigned buttonCount=static_cast<unsigned>(Action::Count);
     static constexpr Rect stickRegion_{.02,.37,.45,.60};
     static bool valid(Vec p) { return std::isfinite(p.x) && std::isfinite(p.y); }
     void calc(Vec p) {
@@ -41,14 +41,27 @@ public:
         if (!std::isfinite(width) || !std::isfinite(height) || width<=0 || height<=0) return;
         if(width!=width_ || height!=height_) { releaseAll(); width_=width; height_=height; }
     }
-    static Rect buttonRegion(Action a) { return regions_[static_cast<unsigned>(a)]; }
+    Rect buttonRegion(Action a) const {
+        // Four equally spaced thumb targets on a quarter circle, in UIKit points.
+        double side=std::min({52.0, width_*.19, height_*.19});
+        double arc=side*2.35;
+        double angle=(8+26*static_cast<unsigned>(a))*std::acos(-1.0)/180;
+        double cx=width_-side*.55-arc*std::cos(angle);
+        double cy=height_-side*.55-arc*std::sin(angle);
+        return {(cx-side/2)/width_,(cy-side/2)/height_,side/width_,side/height_};
+    }
+    bool hitsButton(Action action,Vec p) const {
+        auto box=buttonRegion(action);
+        double x=(p.x-box.x)/box.w-.5, y=(p.y-box.y)/box.h-.5;
+        return x*x+y*y<=.25;
+    }
     static Rect joystickRegion() { return stickRegion_; }
     double physicalRadius() const { return radius*std::min(width_,height_); }
     std::optional<Vec> activeCenter() const { return stickOwner_ ? std::optional<Vec>(center_) : std::nullopt; }
     bool canStartAt(Vec p) const {
         if (!valid(p)) return false;
         if (!menu_ && stickRegion_.contains(p)) return true;
-        for(unsigned i=0;i<regions_.size();i++) if ((!menu_ || i==static_cast<unsigned>(Action::Menu)) && regions_[i].contains(p)) return true;
+        for(unsigned i=0;i<buttonCount;i++) if ((!menu_ || i==static_cast<unsigned>(Action::Menu)) && hitsButton(static_cast<Action>(i),p)) return true;
         return false;
     }
     bool begin(int id,Vec p) {
@@ -56,9 +69,9 @@ public:
         if (!menu_ && !stickOwner_ && stickRegion_.contains(p)) {
             fingers_.emplace(id,Finger{std::nullopt,true}); stickOwner_=id; center_=p; stick_={}; return true;
         }
-        for(unsigned i=0;i<regions_.size();i++) {
+        for(unsigned i=0;i<buttonCount;i++) {
             Action a=static_cast<Action>(i);
-            if ((!menu_ || a==Action::Menu) && regions_[i].contains(p)) {
+            if ((!menu_ || a==Action::Menu) && hitsButton(static_cast<Action>(i),p)) {
                 fingers_.emplace(id,Finger{a,false}); return true;
             }
         }

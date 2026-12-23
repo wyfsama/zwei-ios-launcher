@@ -5,23 +5,27 @@
 using namespace zwei;
 int main() {
     TouchModel m;
+    auto center=[&](Action action) {
+        auto box=m.buttonRegion(action);
+        return Vec{box.x+box.w/2,box.y+box.h/2};
+    };
     assert(m.begin(1,{.22,.65})); m.move(1,{.4,.65});
     assert(m.output().stick.x>.99);
-    assert(m.begin(2,{.88,.69})); assert(m.output().down(Action::Attack));
+    assert(m.begin(2,center(Action::Attack))); assert(m.output().down(Action::Attack));
     assert(m.output().stick.x>.99); // Movement and attack concurrent.
-    assert(m.begin(3,{.72,.51})); assert(m.output().down(Action::Skill));
+    assert(m.begin(3,center(Action::Skill))); assert(m.output().down(Action::Skill));
     m.end(2); assert(!m.output().down(Action::Attack) && m.output().down(Action::Skill));
     m.cancel(1); assert(m.output().stick.x==0 && m.output().stick.y==0);
     m.releaseAll(); assert(!m.output().down(Action::Skill));
     // Two fingers on same button: releasing one cannot release the other.
-    assert(m.begin(4,{.88,.69})); assert(m.begin(5,{.88,.69}));
+    assert(m.begin(4,center(Action::Attack))); assert(m.begin(5,center(Action::Attack)));
     m.end(4); assert(m.output().down(Action::Attack)); m.end(5); assert(!m.output().down(Action::Attack));
     // Ownership prevents second movement finger from stealing joystick.
     assert(m.begin(6,{.22,.65})); assert(!m.begin(7,{.28,.65}));
     m.move(6,{.225,.65}); assert(m.output().stick.x==0); // Deadzone.
     m.move(6,{.22,-1}); assert(m.output().stick.y<=-.99);
-    m.setMenuMode(true); assert(m.output().stick.y==0 && !m.begin(8,{.88,.69}));
-    assert(m.begin(9,{.9,.13})); assert(m.output().down(Action::Menu));
+    m.setMenuMode(true); assert(m.output().stick.y==0 && !m.begin(8,center(Action::Attack)));
+    assert(m.begin(9,center(Action::Menu))); assert(m.output().down(Action::Menu));
     m.setMenuMode(false); assert(!m.output().down(Action::Menu));
     assert(!m.begin(10,{.5,.1})); assert(!m.begin(11,{NAN,.6}));
     // 800x340 is representative of a wide safe area, not device measurements.
@@ -33,7 +37,7 @@ int main() {
     assert(horizontal>0 && horizontal<1);
     m.resize(340,800); assert(m.output().stick.x==0 && m.output().stick.y==0);
     assert(!m.canStartAt({.5,.1}));
-    assert(m.canStartAt({.88,.69}));
-    m.setMenuMode(true); assert(!m.canStartAt({.88,.69}) && m.canStartAt({.9,.13}));
+    assert(m.canStartAt(center(Action::Attack)));
+    m.setMenuMode(true); assert(!m.canStartAt(center(Action::Attack)) && m.canStartAt(center(Action::Menu)));
     std::cout << "PASS: joystick, simultaneous actions, cancellation, reference ownership, deadzone, clamping, state transitions and invalid input\n";
 }
