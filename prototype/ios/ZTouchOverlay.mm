@@ -82,31 +82,73 @@
 - (void)setGameMenuMode:(BOOL)menu {
     if (_menu!=menu) { _menu=menu; _model.setMenuMode(menu); [_ids removeAllObjects]; [self emitInput]; }
 }
+- (void)drawDial:(CGPoint)center radius:(CGFloat)radius accent:(UIColor *)accent pressed:(BOOL)pressed {
+    CGRect bounds=CGRectMake(center.x-radius,center.y-radius,radius*2,radius*2);
+    UIBezierPath *disc=[UIBezierPath bezierPathWithOvalInRect:bounds];
+    CGContextRef ctx=UIGraphicsGetCurrentContext();
+    CGContextSaveGState(ctx);
+    CGContextSetShadowWithColor(ctx,CGSizeMake(0,2),3,[UIColor colorWithWhite:0 alpha:.85].CGColor);
+    [[UIColor colorWithRed:.055 green:.10 blue:.15 alpha:.86] setFill];
+    [disc fill];
+    CGContextRestoreGState(ctx);
+    [accent setStroke];
+    disc.lineWidth=pressed?3:2;
+    [disc stroke];
+    UIBezierPath *inner=[UIBezierPath bezierPathWithOvalInRect:CGRectInset(bounds,4,4)];
+    [[accent colorWithAlphaComponent:pressed?.53:.15] setFill];
+    [inner fill];
+    [[accent colorWithAlphaComponent:.58] setStroke];
+    inner.lineWidth=.8;
+    [inner stroke];
+}
+
 - (void)drawRect:(CGRect)rect {
     (void)rect;
     if (CGRectIsEmpty(_safeRect)) return;
+    UIColor *gold=[UIColor colorWithRed:1 green:.84 blue:.50 alpha:1];
+    UIColor *jade=[UIColor colorWithRed:.54 green:.91 blue:.86 alpha:1];
+    auto state=_model.output();
     if (!_menu) {
-        zwei::Vec center=_model.activeCenter().value_or(zwei::Vec{.22,.7});
-        CGPoint c=CGPointMake(_safeRect.origin.x+center.x*_safeRect.size.width,_safeRect.origin.y+center.y*_safeRect.size.height);
+        auto active=_model.activeCenter();
+        auto center=active.value_or(zwei::Vec{.22,.7});
+        CGPoint c=CGPointMake(_safeRect.origin.x+center.x*_safeRect.size.width,
+                              _safeRect.origin.y+center.y*_safeRect.size.height);
         CGFloat r=_model.physicalRadius();
-        UIBezierPath *ring=[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x-r,c.y-r,2*r,2*r)];
-        [[UIColor colorWithWhite:1 alpha:.48] setStroke]; ring.lineWidth=2; [ring stroke];
-        auto stick=_model.output().stick;
-        CGFloat thumb=r*.4;
-        UIBezierPath *knob=[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x+stick.x*r-thumb,c.y+stick.y*r-thumb,2*thumb,2*thumb)];
-        [[UIColor colorWithWhite:1 alpha:.35] setFill]; [knob fill];
+        [self drawDial:c radius:r accent:jade pressed:NO];
+        // Four inset chevrons remain legible on both light and dark scenery.
+        CGContextRef ctx=UIGraphicsGetCurrentContext();
+        CGContextSaveGState(ctx);
+        CGContextTranslateCTM(ctx,c.x,c.y);
+        [jade setFill];
+        for (int i=0;i<4;i++) {
+            UIBezierPath *p=[UIBezierPath bezierPath];
+            [p moveToPoint:CGPointMake(0,-r*.82)];
+            [p addLineToPoint:CGPointMake(r*.10,-r*.66)];
+            [p addLineToPoint:CGPointMake(-r*.10,-r*.66)];
+            [p closePath];
+            [p fill];
+            CGContextRotateCTM(ctx,static_cast<CGFloat>(std::acos(-1.0)/2));
+        }
+        CGContextRestoreGState(ctx);
+        CGFloat thumb=r*.41;
+        CGPoint knob=CGPointMake(c.x+state.stick.x*(r-thumb),c.y+state.stick.y*(r-thumb));
+        [self drawDial:knob radius:thumb accent:active?gold:jade pressed:active.has_value()];
     }
     NSArray<NSString *> *labels=@[@"主键",@"副键",@"辅助",@"开始"];
     for (NSUInteger i=0;i<labels.count;i++) {
         auto action=static_cast<zwei::Action>(i);
         if (_menu && action!=zwei::Action::Menu) continue;
         CGRect box=[self rectFor:zwei::TouchModel::buttonRegion(action)];
-        UIBezierPath *p=[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:MIN(box.size.width,box.size.height)*.35];
-        [[UIColor colorWithWhite:.08 alpha:_model.output().down(action)?.78:.52] setFill]; [p fill];
-        [[UIColor colorWithWhite:1 alpha:.65] setStroke]; [p stroke];
-        NSDictionary *attrs=@{NSFontAttributeName:[UIFont boldSystemFontOfSize:MIN(16,box.size.height*.35)],NSForegroundColorAttributeName:UIColor.whiteColor};
+        CGPoint c=CGPointMake(CGRectGetMidX(box),CGRectGetMidY(box));
+        BOOL primary=action==zwei::Action::Attack;
+        BOOL pressed=state.down(action);
+        CGFloat r=MIN(box.size.width,box.size.height)*(primary?.47:.42);
+        if (pressed) r*=.94;
+        [self drawDial:c radius:r accent:primary?gold:jade pressed:pressed];
+        NSDictionary *attrs=@{NSFontAttributeName:[UIFont systemFontOfSize:MIN(19,r*.57) weight:UIFontWeightBold],
+                              NSForegroundColorAttributeName:UIColor.whiteColor};
         CGSize size=[labels[i] sizeWithAttributes:attrs];
-        [labels[i] drawAtPoint:CGPointMake(CGRectGetMidX(box)-size.width/2,CGRectGetMidY(box)-size.height/2) withAttributes:attrs];
+        [labels[i] drawAtPoint:CGPointMake(c.x-size.width/2,c.y-size.height/2) withAttributes:attrs];
     }
 }
 @end
