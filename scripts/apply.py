@@ -46,6 +46,7 @@ def patch(root):
     cmake_text = replace_once(cmake_text, 'set(ICON_NAME "AppIcon")', 'set(ICON_NAME "ZweiIcon")')
     catalog = Path(__file__).with_name("ZweiIcon.appiconset")
     shutil.copytree(catalog, root / "ios/assets.xcassets" / catalog.name)
+    shutil.copytree(Path(__file__).with_name("ZweiHUD"), root / "ios/assets.xcassets", dirs_exist_ok=True)
     prototype = Path(__file__).resolve().parents[1] / "prototype"
     touch = root / "ios/ZweiTouch"
     shutil.copytree(prototype / "ios", touch / "ios")

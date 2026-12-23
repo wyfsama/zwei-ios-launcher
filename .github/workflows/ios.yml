@@ -7,6 +7,7 @@ on:
       - 'scripts/build.sh'
       - 'scripts/apply.py'
       - 'scripts/ZweiIcon.appiconset/**'
+      - 'scripts/ZweiHUD/**'
       - 'prototype/ios/**'
       - 'prototype/TouchModel.hpp'
       - 'scripts/verify_ipa.py'
