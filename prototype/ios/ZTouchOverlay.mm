@@ -95,43 +95,28 @@
     if (CGRectIsEmpty(_safeRect)) return;
     auto state=_model.output();
     if (!_menu) {
-        auto center=_model.activeCenter().value_or(zwei::Vec{.22,.7});
-        CGPoint c=CGPointMake(_safeRect.origin.x+center.x*_safeRect.size.width,
-                              _safeRect.origin.y+center.y*_safeRect.size.height);
         CGFloat r=_model.physicalRadius();
-        [self drawArt:@"ZweiCompass" centeredAt:c inSize:CGSizeMake(2*r,2*r)];
-        CGFloat x=c.x+state.stick.x*r*.58, y=c.y+state.stick.y*r*.58;
-        UIBezierPath *gem=[UIBezierPath bezierPath];
-        [gem moveToPoint:CGPointMake(x,y-r*.27)];
-        [gem addLineToPoint:CGPointMake(x+r*.22,y)];
-        [gem addLineToPoint:CGPointMake(x,y+r*.27)];
-        [gem addLineToPoint:CGPointMake(x-r*.22,y)];
-        [gem closePath];
-        [[UIColor colorWithRed:.96 green:.75 blue:.36 alpha:1] setFill];
-        [gem fill];
-        [[UIColor colorWithRed:1 green:.96 blue:.73 alpha:1] setStroke];
-        gem.lineWidth=2;
-        [gem stroke];
+        auto center=_model.activeCenter().value_or(zwei::Vec{.085,.78});
+        CGFloat x=std::clamp<CGFloat>(center.x*_safeRect.size.width,r,_safeRect.size.width-r);
+        CGFloat y=std::clamp<CGFloat>(center.y*_safeRect.size.height,r,_safeRect.size.height-r);
+        CGPoint c=CGPointMake(CGRectGetMinX(_safeRect)+x,CGRectGetMinY(_safeRect)+y);
+        UIBezierPath *base=[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x-r,c.y-r,2*r,2*r)];
+        [[UIColor colorWithRed:.04 green:.12 blue:.16 alpha:.48] setFill];
+        [base fill];
+        [[UIColor colorWithRed:1 green:.90 blue:.65 alpha:.92] setStroke];
+        base.lineWidth=2;
+        [base stroke];
+        CGPoint knob=CGPointMake(c.x+state.stick.x*r*.58,c.y+state.stick.y*r*.58);
+        [self drawArt:@"ZweiSwallow" centeredAt:knob inSize:CGSizeMake(r*.82,r*.82)];
     }
-    NSArray<NSString *> *labels=@[@"主键",@"副键",@"辅助",@"开始"];
-    NSArray<NSString *> *art=@[@"ZweiStar",@"ZweiLeaf",@"ZweiLeaf",@"ZweiLeaf"];
-    for (NSUInteger i=0;i<labels.count;i++) {
+    NSArray<NSString *> *art=@[@"ZweiSword",@"ZweiSpark",@"ZweiSwap",@"ZweiBag"];
+    for (NSUInteger i=0;i<art.count;i++) {
         auto action=static_cast<zwei::Action>(i);
         if (_menu && action!=zwei::Action::Menu) continue;
         CGRect box=[self rectFor:_model.buttonRegion(action)];
-        CGPoint c=CGPointMake(CGRectGetMidX(box),CGRectGetMidY(box));
-        CGFloat scale=state.down(action)?.76:.86;
-        CGSize size=CGSizeMake(box.size.width*scale,box.size.height*scale);
-        CGRect badge=CGRectMake(c.x-size.width/2,c.y-size.height*.45,size.width,size.height*.90);
-        [[UIImage imageNamed:art[i]] drawInRect:badge];
-        BOOL primary=action==zwei::Action::Attack;
-        if (primary) c.y-=MIN(size.width,size.height)*.07;
-        if (!primary) c.x+=size.width*.05;
-        UIColor *ink=primary?[UIColor colorWithRed:.20 green:.12 blue:.18 alpha:1]:UIColor.whiteColor;
-        NSDictionary *attrs=@{NSFontAttributeName:[UIFont boldSystemFontOfSize:MIN(14,size.width*.28)],
-                              NSForegroundColorAttributeName:ink};
-        CGSize text=[labels[i] sizeWithAttributes:attrs];
-        [labels[i] drawAtPoint:CGPointMake(c.x-text.width/2,c.y-text.height/2) withAttributes:attrs];
+        CGFloat diameter=box.size.width*(state.down(action)?.80:.91);
+        CGPoint center=CGPointMake(CGRectGetMidX(box),CGRectGetMidY(box));
+        [self drawArt:art[i] centeredAt:center inSize:CGSizeMake(diameter,diameter)];
     }
 }
 @end

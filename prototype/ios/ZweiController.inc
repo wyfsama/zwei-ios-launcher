@@ -27,9 +27,10 @@
     };
     [self.view addSubview:zweiTouch_];
     zweiPause_ = [UIButton buttonWithType:UIButtonTypeSystem];
-    [zweiPause_ setTitle:@"暂停" forState:UIControlStateNormal];
-    zweiPause_.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
-    [zweiPause_ setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    [zweiPause_ setImage:[UIImage systemImageNamed:@"pause.circle.fill"] forState:UIControlStateNormal];
+    zweiPause_.accessibilityLabel = @"暂停";
+    zweiPause_.tintColor = [UIColor colorWithRed:1 green:.93 blue:.74 alpha:1];
+
     zweiPause_.hidden = YES;
     zweiPause_.translatesAutoresizingMaskIntoConstraints = NO;
     [zweiPause_ addTarget:self action:@selector(pauseZwei:) forControlEvents:UIControlEventTouchUpInside];

@@ -42,12 +42,12 @@ public:
         if(width!=width_ || height!=height_) { releaseAll(); width_=width; height_=height; }
     }
     Rect buttonRegion(Action a) const {
-        // Four equally spaced thumb targets on a quarter circle, in UIKit points.
-        double side=std::min({52.0, width_*.19, height_*.19});
-        double arc=side*2.35;
-        double angle=(8+26*static_cast<unsigned>(a))*std::acos(-1.0)/180;
-        double cx=width_-side*.55-arc*std::cos(angle);
-        double cy=height_-side*.55-arc*std::sin(angle);
+        // Offsets from the bottom-right safe corner, in button diameters.
+        static constexpr std::array<Vec,4> offsets{{{3.48,.57},{3.15,1.64},{1.98,2.44},{.68,2.48}}};
+        double side=std::min({52.0, width_*.125, height_*.136});
+        Vec offset=offsets[static_cast<unsigned>(a)];
+        double cx=width_-side*offset.x;
+        double cy=height_-side*offset.y;
         return {(cx-side/2)/width_,(cy-side/2)/height_,side/width_,side/height_};
     }
     bool hitsButton(Action action,Vec p) const {
