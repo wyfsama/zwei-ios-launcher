@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import subprocess
+import shutil
 
 UPSTREAM = "267700baf996270cbc17dc8df31d6f817f6a25b2"
 def replace_once(text, before, after):
@@ -40,6 +41,32 @@ def patch(root):
 \t\tset(DISPLAY_NAME "Zwei Offline")
 \tendif()
 \t# Copies the assets into the bundle, and injects the version into the plist.''')
+    # Local iOS home screen artwork, 2026-12-23.
+    cmake_text = replace_once(cmake_text, 'set(ICON_NAME "AppIcon")', 'set(ICON_NAME "ZweiIcon")')
+    catalog = Path(__file__).with_name("ZweiIcon.appiconset")
+    shutil.copytree(catalog, root / "ios/assets.xcassets" / catalog.name)
+    prototype = Path(__file__).resolve().parents[1] / "prototype"
+    touch = root / "ios/ZweiTouch"
+    shutil.copytree(prototype / "ios", touch / "ios")
+    shutil.copy2(prototype / "TouchModel.hpp", touch)
+    overlay = "ios/ZweiTouch/ios/ZTouchOverlay.mm"
+    cmake_text = replace_once(cmake_text, "\t\t\tios/CameraHelper.h",
+        f"\t\t\t{overlay}\n\t\t\tios/CameraHelper.h")
+    cmake_text = replace_once(cmake_text, "set_source_files_properties(ios/AppDelegate.mm",
+        f"set_source_files_properties({overlay}\n\t\tios/AppDelegate.mm")
+    controller = root / "ios/ViewController.mm"
+    controller_text = controller.read_text()
+    for anchor, addition in [
+        ('#import "ios/CameraHelper.h"', '\n#import "ZweiTouch/ios/ZTouchOverlay.h"\n#include "Core/HLE/sceCtrl.h"\n#include "Core/ELF/ParamSFO.h"'),
+        ("@implementation PPSSPPViewController {", "\n#if !PPSSPP_PLATFORM(TVOS)\n ZTouchOverlay *zweiTouch_;\n UIButton *zweiPause_;\n#endif"),
+        ("self.view.multipleTouchEnabled = YES;", "\n\t[self setupZweiTouch];"),
+        ("- (void)updateGesture {", "\n\t[self refreshZweiTouch];"),
+        ("- (void)willResignActive {", "\n#if !PPSSPP_PLATFORM(TVOS)\n\t[zweiTouch_ cancelAllInputs];\n#endif"),
+    ]:
+        controller_text = replace_once(controller_text, anchor, anchor + addition)
+    controller_text = replace_once(controller_text, "- (void)updateGesture {",
+        '#include "ZweiTouch/ios/ZweiController.inc"\n\n- (void)updateGesture {')
+    controller.write_text(controller_text)
     config_text = replace_once(conf.read_text(), 'ConfigSetting("AutoLoadSaveState", SETTING(g_Config, iAutoLoadSaveState), 0, CfgFlag::PER_GAME)',
         'ConfigSetting("AutoLoadSaveState", SETTING(g_Config, iAutoLoadSaveState), 2, CfgFlag::PER_GAME) // Local launcher: newest existing save, 2026-12-22.')
     for file, text in [(scene, scene_text), (cmake, cmake_text), (conf, config_text)]:

@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Included inside PPSSPPViewController on iOS, 2026-12-23.
+- (void)setupZweiTouch {
+    zweiTouch_ = [[ZTouchOverlay alloc] initWithFrame:self.view.bounds];
+    zweiTouch_.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    zweiTouch_.hidden = YES;
+    __block u32 held = 0;
+    __block CGPoint previousStick = CGPointZero;
+    zweiTouch_.onInput = ^(CGFloat x, CGFloat y, NSUInteger buttons) {
+        const u32 keys[] = {CTRL_CIRCLE, CTRL_CROSS, CTRL_SQUARE, CTRL_START};
+        u32 next = 0;
+        for (size_t i = 0; i < 4; ++i) {
+            if (buttons & (1u << i)) next |= keys[i];
+        }
+        // Supply digital navigation for PSP menus as well as analog movement.
+        if (x < -0.5) next |= CTRL_LEFT;
+        if (x > 0.5) next |= CTRL_RIGHT;
+        if (y < -0.5) next |= CTRL_UP;
+        if (y > 0.5) next |= CTRL_DOWN;
+        if (next != held) __CtrlUpdateButtons(next & ~held, held & ~next);
+        held = next;
+        CGPoint stick = CGPointMake(x, y);
+        if (!CGPointEqualToPoint(previousStick, stick)) {
+            __CtrlSetAnalogXY(CTRL_STICK_LEFT, x, -y);
+            previousStick = stick;
+        }
+    };
+    [self.view addSubview:zweiTouch_];
+    zweiPause_ = [UIButton buttonWithType:UIButtonTypeSystem];
+    [zweiPause_ setTitle:@"暂停" forState:UIControlStateNormal];
+    zweiPause_.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
+    [zweiPause_ setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    zweiPause_.hidden = YES;
+    zweiPause_.translatesAutoresizingMaskIntoConstraints = NO;
+    [zweiPause_ addTarget:self action:@selector(pauseZwei:) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:zweiPause_];
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [zweiPause_.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:8],
+        [zweiPause_.topAnchor constraintEqualToAnchor:safe.topAnchor],
+        [zweiPause_.widthAnchor constraintEqualToConstant:54],
+        [zweiPause_.heightAnchor constraintEqualToConstant:44]
+    ]];
+}
+
+- (void)pauseZwei:(UIButton *)sender {
+    [zweiTouch_ cancelAllInputs];
+    KeyInput key{};
+    key.flags = KeyInputFlags::DOWN | KeyInputFlags::UP;
+    key.keyCode = NKCODE_BACK;
+    key.deviceId = DEVICE_ID_TOUCH;
+    NativeKey(key);
+}
+
+- (void)refreshZweiTouch {
+    BOOL enabled = GetUIState() == UISTATE_INGAME && !g_Config.bShowTouchControls
+        && g_paramSFO.GetValueString("DISC_ID") == "ULJM05392";
+    if (!enabled && !zweiTouch_.hidden) [zweiTouch_ cancelAllInputs];
+    zweiTouch_.hidden = !enabled;
+    zweiPause_.hidden = !enabled;
+}

@@ -6,6 +6,9 @@ on:
       - '.github/workflows/ios.yml'
       - 'scripts/build.sh'
       - 'scripts/apply.py'
+      - 'scripts/ZweiIcon.appiconset/**'
+      - 'prototype/ios/**'
+      - 'prototype/TouchModel.hpp'
       - 'scripts/verify_ipa.py'
   workflow_dispatch:
 permissions:

@@ -96,7 +96,7 @@
         UIBezierPath *knob=[UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x+stick.x*r-thumb,c.y+stick.y*r-thumb,2*thumb,2*thumb)];
         [[UIColor colorWithWhite:1 alpha:.35] setFill]; [knob fill];
     }
-    NSArray<NSString *> *labels=@[@"攻击",@"技能",@"切换",@"菜单"];
+    NSArray<NSString *> *labels=@[@"○",@"×",@"□",@"START"];
     for (NSUInteger i=0;i<labels.count;i++) {
         auto action=static_cast<zwei::Action>(i);
         if (_menu && action!=zwei::Action::Menu) continue;

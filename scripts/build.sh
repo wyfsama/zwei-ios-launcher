@@ -43,6 +43,6 @@ cp LICENSE.TXT "$WORK/package/Payload/PPSSPP.app/PPSSPP-LICENSE.txt"
 python3 "$ROOT/scripts/verify_ipa.py" "$OUT/Zwei-Offline-unsigned.ipa"
 # Complete corresponding source, including submodules and the build recipe.
 mkdir -p "$WORK/source/LocalLauncher"
-cp -R "$ROOT/scripts" "$ROOT/README.md" "$ROOT/.github" "$WORK/source/LocalLauncher/"
+cp -R "$ROOT/scripts" "$ROOT/prototype" "$ROOT/README.md" "$ROOT/.github" "$WORK/source/LocalLauncher/"
 (cd "$WORK" && tar --exclude=.git --exclude=build-ios -cJf "$OUT/PPSSPP-Zwei-corresponding-source.tar.xz" source)
 (cd "$OUT" && shasum -a 256 *.ipa *.tar.xz > SHA256SUMS)
