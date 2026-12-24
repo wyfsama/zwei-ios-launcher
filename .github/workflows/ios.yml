@@ -1,7 +1,7 @@
 name: Build offline iOS launcher
 on:
   push:
-    branches: [main]
+    branches: [main, dot/item-touch-experiment]
     paths:
       - '.github/workflows/ios.yml'
       - 'scripts/build.sh'

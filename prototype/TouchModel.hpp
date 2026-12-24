@@ -12,6 +12,28 @@ enum class Action { Attack, Skill, SwitchCharacter, Menu, Count };
 struct Rect { double x,y,w,h; bool contains(Vec p) const {
     return p.x>=x && p.x<=x+w && p.y>=y && p.y<=y+h;
 }};
+// Experimental HUD hit region in the fitted PSP viewport, not in safe-area units.
+// No inference about the game's current selected slot or menu state.
+inline Rect itemBarRegion(double width,double height) {
+    if (!std::isfinite(width) || !std::isfinite(height) || width<=0 || height<=0)
+        return {0,0,0,0};
+    constexpr double aspect=480.0/272.0;
+    const double w=std::min(width,height*aspect), h=w/aspect;
+    return {(width-w)/2+w*.555,(height-h)/2+h*.92,w*.435,h*.08};
+}
+enum class ItemGesture { None, ShowMenu, Previous, Next };
+inline ItemGesture classifyItemGesture(Vec start,Vec end,double slotWidth) {
+    if (!std::isfinite(start.x) || !std::isfinite(start.y) ||
+        !std::isfinite(end.x) || !std::isfinite(end.y) ||
+        !std::isfinite(slotWidth) || slotWidth<=0) return ItemGesture::None;
+    const double dx=end.x-start.x, dy=end.y-start.y;
+    // A deliberate swipe changes one slot; a tap only reveals controls.
+    const double threshold=std::max(12.0,slotWidth*.65);
+    if (std::abs(dx)>=threshold && std::abs(dx)>std::abs(dy)*1.5)
+        return dx<0 ? ItemGesture::Previous : ItemGesture::Next;
+    if (std::hypot(dx,dy)<threshold*.55) return ItemGesture::ShowMenu;
+    return ItemGesture::None;
+}
 struct Output {
     Vec stick{};
     std::array<bool,static_cast<unsigned>(Action::Count)> pressed{};
