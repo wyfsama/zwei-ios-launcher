@@ -6,3 +6,8 @@ dist/
 *.pbp
 *.p12
 *.mobileprovision
+
+# Local texture captures and generated packs; do not commit game assets.
+hd-local/
+PSP/TEXTURES/
+tools/hd/__pycache__/
