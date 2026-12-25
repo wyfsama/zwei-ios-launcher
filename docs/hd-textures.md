@@ -27,6 +27,15 @@
 6. 在 Windows PPSSPP 先安装本地 zip 纹理包（或先备份既有配置，再复制包内 textures.ini 与 PNG 到同一游戏的 TEXTURES 目录），打开 Replace textures，关闭 Save textures，重启游戏。确认截图中的视觉对照和无缺字、接缝、动画异常。真机通过后才扩大素材覆盖范围。
 7. 在 iPhone 的独立应用内，通过 Files 可访问的对应 PPSSPP Memory Stick 目录安装同一材质包（实际 Documents/PSP 路径需在用户已装的 IPA 核实，不能假定所有构建一致）。启动游戏，开启 Replace textures。若独立 launcher 的设置入口不便访问，再提供无网络、可撤销的材质包导入和经典/HD 切换功能。在实际导入、识别和游戏画面通过之前，不声称 iOS 兼容完成。
 
+## 可选：不等 Windows，在 iPhone 游戏里自动捕获
+
+仅当已经安装并能运行独立 launcher 时使用。源码确认保留了左上角暂停按钮、PPSSPP 纹理捕获后端和 iOS 文件共享；以下操作尚未真机验证。
+
+1. 暂停 → Game Settings → Tools / Developer Tools → Texture Replacement。先确认实际入口存在，创建该游戏的 textures.ini；捕获前使用 xxh64 和 ignoreAddress=true（没有现成的 hash 别名）。如果手机内不能方便地设置或编辑 ini，先使用 Windows 路线，避免产生不匹配的捕获文件。
+2. 打开 Save textures，在村庄游玩约 20–30 秒，切换两名角色并显示物品栏与对话，然后关闭 Save textures。捕获的是运行时实际出现的纹理，不是完整游戏所有素材。
+3. 在「文件」→「我的 iPhone」→ launcher 对应文件夹下，查看 PSP/TEXTURES/ULJM05392/new（若更改过 Memory Stick 目录则以实际位置为准），确认有至少一个 PNG，并保留对应 textures.ini。
+4. 仅需一小组有授权的 PNG 与 ini 进行试验，不需要分享 ISO、存档或游戏音频。原生 HUD 按钮属于 launcher 本身，不在 PSP 游戏纹理捕获范围内。此步骤可以在物品栏真机验证时顺手进行，但不是物品栏测试的必要条件。
+
 ## 全游戏适配的验收顺序
 
 - P1：两主角各个动作和方向、村庄一小张地图、物品栏一组图标/字体。验证预乘透明度边缘、贴图接缝、原色、文字。
