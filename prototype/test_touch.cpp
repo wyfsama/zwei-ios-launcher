@@ -39,5 +39,20 @@ int main() {
     assert(!m.canStartAt({.5,.1}));
     assert(m.canStartAt(center(Action::Attack)));
     m.setMenuMode(true); assert(!m.canStartAt(center(Action::Attack)) && m.canStartAt(center(Action::Menu)));
+    // Item bar maps to the fitted PSP frame, not the full wide display.
+    auto bar=itemBarRegion(1540,710);
+    assert(bar.x>835 && bar.x<850 && bar.y>650 && bar.y<660);
+    assert(bar.contains({1000,680}) && !bar.contains({1400,640}));
+    auto narrower=itemBarRegion(480,272);
+    assert(narrower.contains({350,260}) && !narrower.contains({200,260}));
+    assert(itemBarRegion(0,272).w==0);
+    assert(classifyItemGesture({100,100},{100,100},28)==ItemGesture::ShowMenu);
+    assert(classifyItemGesture({100,100},{130,100},28)==ItemGesture::Next);
+    assert(classifyItemGesture({100,100},{70,100},28)==ItemGesture::Previous);
+    assert(classifyItemGesture({100,100},{100,150},28)==ItemGesture::None);
+    assert(classifyItemGesture({100,100},{NAN,100},28)==ItemGesture::None);
+    assert(classifyItemGesture({100,100},{110,100},28)==ItemGesture::ShowMenu);
+    assert(classifyItemGesture({100,100},{111,100},28)==ItemGesture::None);
+    std::cout << "PASS: item bar geometry, tap/swipe, vertical and invalid inputs\n";
     std::cout << "PASS: joystick, simultaneous actions, cancellation, reference ownership, deadzone, clamping, state transitions and invalid input\n";
 }

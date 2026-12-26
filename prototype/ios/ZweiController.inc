@@ -25,6 +25,19 @@
             previousStick = stick;
         }
     };
+    zweiTouch_.onItemCommand = ^(ZItemCommand command) {
+        if (GetUIState() != UISTATE_INGAME || __CtrlIsGameInputBlocked()) return;
+        if (g_paramSFO.GetValueString("DISC_ID") != "ULJM05392") return;
+        const u32 keys[] = {CTRL_LTRIGGER, CTRL_RTRIGGER, CTRL_TRIANGLE, CTRL_CROSS};
+        const size_t index = static_cast<size_t>(command);
+        if (index >= sizeof(keys)/sizeof(keys[0])) return;
+        const u32 key=keys[index];
+        // PPSSPP latches unsampled rising edges until the next controller sample.
+        // A momentary pulse avoids delayed releases interfering with held HUD buttons.
+        if ((held | __CtrlPeekButtons()) & key) return;
+        __CtrlUpdateButtons(key, 0);
+        __CtrlUpdateButtons(0, key);
+    };
     [self.view addSubview:zweiTouch_];
     zweiPause_ = [UIButton buttonWithType:UIButtonTypeSystem];
     [zweiPause_ setImage:[UIImage systemImageNamed:@"pause.circle.fill"] forState:UIControlStateNormal];
