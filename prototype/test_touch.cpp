@@ -4,6 +4,15 @@
 #include <iostream>
 using namespace zwei;
 int main() {
+    Rect viewport{237,0,2080,1179};
+    auto tab=inventoryTarget(viewport,{1205,364},true);
+    assert(tab && tab->row==InventoryRow::Tabs && tab->index==2);
+    auto food=inventoryTarget(viewport,{1477,329},true);
+    assert(food && food->row==InventoryRow::Slots && food->index==0);
+    auto lastFood=inventoryTarget(viewport,{2250,1133},false);
+    assert(lastFood && lastFood->index==11);
+    assert(!inventoryTarget(viewport,{1477,329},false));
+    assert(!inventoryTarget(viewport,{230,330},true));
     TouchModel m;
     auto center=[&](Action action) {
         auto box=m.buttonRegion(action);

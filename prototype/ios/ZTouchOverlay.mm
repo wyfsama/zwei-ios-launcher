@@ -8,9 +8,8 @@
     NSUInteger _nextID;
     CGRect _safeRect;
     BOOL _menu;
-    UIView *_itemPanel;
-    UIStackView *_itemButtons;
-    UILabel *_itemCaption;
+    BOOL _upper;
+    zwei::InventoryTarget _target;
     NSValue *_itemTouch;
     CGPoint _itemStart;
     BOOL _itemDraggedVertically;
@@ -22,7 +21,6 @@
         self.multipleTouchEnabled=YES;
         _ids=[NSMutableDictionary dictionary];
         _nextID=1;
-        [self setupItemPanel];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applicationWillResign:) name:UIApplicationWillResignActiveNotification object:nil];
     }
     return self;
@@ -37,63 +35,13 @@
         _safeRect=next;
         _model.resize(next.size.width,next.size.height);
     }
-    [self layoutItemPanel];
     [self setNeedsDisplay];
 }
-- (CGRect)itemBarRect {
-    auto box=zwei::itemBarRegion(self.bounds.size.width,self.bounds.size.height);
-    return CGRectMake(self.bounds.origin.x+box.x,self.bounds.origin.y+box.y,box.w,box.h);
-}
-- (void)setupItemPanel {
-    _itemPanel=[[UIView alloc] initWithFrame:CGRectZero];
-    _itemPanel.hidden=YES;
-    _itemPanel.backgroundColor=[UIColor colorWithRed:.08 green:.10 blue:.13 alpha:.92];
-    _itemPanel.layer.cornerRadius=10;
-    _itemPanel.layer.borderWidth=1;
-    _itemPanel.layer.borderColor=[UIColor colorWithRed:1 green:.90 blue:.65 alpha:.9].CGColor;
-    [self addSubview:_itemPanel];
-    _itemCaption=[[UILabel alloc] initWithFrame:CGRectZero];
-    _itemCaption.text=@"原版光标 · 确认选中的物品";
-    _itemCaption.textColor=[UIColor colorWithRed:1 green:.90 blue:.65 alpha:1];
-    _itemCaption.font=[UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
-    _itemCaption.textAlignment=NSTextAlignmentCenter;
-    [_itemPanel addSubview:_itemCaption];
-    _itemButtons=[[UIStackView alloc] initWithFrame:CGRectZero];
-    _itemButtons.axis=UILayoutConstraintAxisHorizontal;
-    _itemButtons.distribution=UIStackViewDistributionFillEqually;
-    _itemButtons.spacing=4;
-    NSArray<NSString *> *labels=@[@"◀",@"▶",@"使用",@"移动",@"关闭"];
-    for (NSUInteger i=0;i<labels.count;++i) {
-        UIButton *button=[UIButton buttonWithType:UIButtonTypeSystem];
-        button.tag=static_cast<NSInteger>(i);
-        [button setTitle:labels[i] forState:UIControlStateNormal];
-        [button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-        button.titleLabel.font=[UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
-        button.backgroundColor=[UIColor colorWithWhite:1 alpha:.12];
-        button.layer.cornerRadius=7;
-        [button addTarget:self action:@selector(itemButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
-        [_itemButtons addArrangedSubview:button];
-    }
-    _itemButtons.arrangedSubviews[0].accessibilityLabel=@"选择上一个物品";
-    _itemButtons.arrangedSubviews[1].accessibilityLabel=@"选择下一个物品";
-    [_itemPanel addSubview:_itemButtons];
-}
-- (void)layoutItemPanel {
-    CGRect bar=[self itemBarRect];
-    CGFloat width=MIN(CGRectGetWidth(_safeRect),300.0);
-    CGFloat height=72;
-    CGFloat x=MAX(CGRectGetMinX(_safeRect),MIN(CGRectGetMaxX(bar),CGRectGetMaxX(_safeRect))-width);
-    CGFloat y=MAX(CGRectGetMinY(_safeRect),CGRectGetMinY(bar)-height-6);
-    _itemPanel.frame=CGRectMake(x,y,width,height);
-    _itemCaption.frame=CGRectMake(4,3,MAX(0,width-8),20);
-    _itemButtons.frame=CGRectMake(4,25,MAX(0,width-8),42);
-}
-- (void)itemButtonPressed:(UIButton *)button {
-    if (_itemPanel.hidden || self.hidden || _menu) return;
-    if (button.tag==4) { _itemPanel.hidden=YES; return; }
-    if (button.tag>=0 && button.tag<=3 && self.onItemCommand)
-        self.onItemCommand(static_cast<ZItemCommand>(button.tag));
-    if (button.tag==ZItemUse || button.tag==ZItemMove) _itemPanel.hidden=YES;
+- (std::optional<zwei::InventoryTarget>)targetAt:(CGPoint)p upper:(BOOL)upper {
+    CGRect b=self.bounds;
+    CGFloat w=MIN(b.size.width,b.size.height*480/272);
+    CGFloat h=w*272/480;
+    return zwei::inventoryTarget({CGRectGetMidX(b)-w/2,CGRectGetMidY(b)-h/2,w,h},{p.x,p.y},upper);
 }
 - (zwei::Vec)normalized:(CGPoint)p {
     if (_safeRect.size.width<=0 || _safeRect.size.height<=0) return {-1,-1};
@@ -104,8 +52,7 @@
 }
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)event {
     (void)event;
-    if (!_itemPanel.hidden && CGRectContainsPoint(_itemPanel.frame,p)) return YES;
-    if (!_menu && CGRectContainsPoint([self itemBarRect],p)) return YES;
+    if (!_menu && ([self targetAt:p upper:YES] || [self targetAt:p upper:NO])) return YES;
     return CGRectContainsPoint(_safeRect,p) && _model.canStartAt([self normalized:p]);
 }
 - (void)emitInput {
@@ -121,12 +68,16 @@
         NSValue *key=[NSValue valueWithNonretainedObject:touch];
         if (_ids[key] || [_itemTouch isEqual:key]) continue;
         CGPoint point=[touch locationInView:self];
-        if (!_menu && CGRectContainsPoint([self itemBarRect],point)) {
-            if (!_itemTouch) { _itemTouch=key; _itemStart=point; _itemDraggedVertically=NO; }
+        auto upper=[self targetAt:point upper:YES];
+        auto target=upper ? upper : [self targetAt:point upper:NO];
+        if (!_menu && target) {
+            if (!_itemTouch) {
+                _itemTouch=key; _itemStart=point; _itemDraggedVertically=NO;
+                _target=*target; _upper=upper.has_value();
+            }
             continue;
         }
-        // Do not keep item actions visible while normal gameplay input begins.
-        _itemPanel.hidden=YES;
+        if (self.onInventoryCancel) self.onInventoryCancel();
         int identifier=static_cast<int>(_nextID++);
         if (_model.begin(identifier,[self normalized:[touch locationInView:self]])) _ids[key]=@(identifier);
     }
@@ -160,21 +111,17 @@
     for (UITouch *touch in touches) {
         if (!_menu && !_itemDraggedVertically && [_itemTouch isEqual:[NSValue valueWithNonretainedObject:touch]]) {
             CGPoint point=[touch locationInView:self];
-            const auto gesture=zwei::classifyItemGesture({_itemStart.x,_itemStart.y},{point.x,point.y},CGRectGetWidth([self itemBarRect])/12);
-            if (gesture==zwei::ItemGesture::ShowMenu) {
-                [self layoutItemPanel];
-                _itemPanel.hidden=NO;
-            } else if (self.onItemCommand && (gesture==zwei::ItemGesture::Previous || gesture==zwei::ItemGesture::Next)) {
-                self.onItemCommand(gesture==zwei::ItemGesture::Previous ? ZItemPrevious : ZItemNext);
-            }
+            auto target=[self targetAt:point upper:_upper];
+            if (target && target->row==_target.row && target->index==_target.index && self.onInventoryTap)
+                self.onInventoryTap(_upper,target->row==zwei::InventoryRow::Tabs,target->index);
         }
     }
     [self releaseTouches:touches];
 }
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event { (void)event; [self releaseTouches:touches]; }
-- (void)cancelAllInputs { _model.releaseAll(); [_ids removeAllObjects]; _itemTouch=nil; _itemPanel.hidden=YES; [self emitInput]; }
+- (void)cancelAllInputs { _model.releaseAll(); [_ids removeAllObjects]; _itemTouch=nil; if (self.onInventoryCancel) self.onInventoryCancel(); [self emitInput]; }
 - (void)setGameMenuMode:(BOOL)menu {
-    if (_menu!=menu) { _menu=menu; _model.setMenuMode(menu); [_ids removeAllObjects]; _itemTouch=nil; _itemPanel.hidden=YES; [self emitInput]; }
+    if (_menu!=menu) { _menu=menu; _model.setMenuMode(menu); [_ids removeAllObjects]; _itemTouch=nil; if (self.onInventoryCancel) self.onInventoryCancel(); [self emitInput]; }
 }
 - (void)drawArt:(NSString *)name centeredAt:(CGPoint)c inSize:(CGSize)size {
     UIImage *image=[UIImage imageNamed:name];

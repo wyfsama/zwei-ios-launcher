@@ -21,6 +21,24 @@ inline Rect itemBarRegion(double width,double height) {
     const double w=std::min(width,height*aspect), h=w/aspect;
     return {(width-w)/2+w*.555,(height-h)/2+h*.92,w*.435,h*.08};
 }
+// Coordinates measured in the 480x272 PSP image. The caller supplies the
+// displayed viewport and distinguishes the open inventory from the field HUD.
+enum class InventoryRow { Tabs, Slots };
+struct InventoryTarget { InventoryRow row; int index; };
+inline std::optional<InventoryTarget> inventoryTarget(Rect viewport, Vec touch, bool inventoryOpen) {
+    if (viewport.w<=0 || viewport.h<=0 || !viewport.contains(touch)) return {};
+    double x=(touch.x-viewport.x)*480/viewport.w;
+    double y=(touch.y-viewport.y)*272/viewport.h;
+    if (inventoryOpen && y>=78 && y<90 && x>=172 && x<264) {
+        // Visible tab widths vary with the active page. Only accept their distinct centers.
+        constexpr double centers[]={187,207,225,247};
+        for (int i=0;i<4;i++) if (std::abs(x-centers[i])<=6) return InventoryTarget{InventoryRow::Tabs,i};
+    }
+    double top=inventoryOpen?69:252;
+    if (y>=top && y<top+17 && x>=280 && x<472)
+        return InventoryTarget{InventoryRow::Slots,static_cast<int>((x-280)/16)};
+    return {};
+}
 enum class ItemGesture { None, ShowMenu, Previous, Next };
 inline ItemGesture classifyItemGesture(Vec start,Vec end,double slotWidth) {
     if (!std::isfinite(start.x) || !std::isfinite(start.y) ||

@@ -51,6 +51,13 @@ def patch(root):
     touch = root / "ios/ZweiTouch"
     shutil.copytree(prototype / "ios", touch / "ios")
     shutil.copy2(prototype / "TouchModel.hpp", touch)
+    screenshot = root / "Core/Screenshot.cpp"
+    hook = "bool ScreenshotNotifyPostGameRender(Draw::DrawContext *draw) {"
+    screenshot.write_text(replace_once(screenshot.read_text(), hook,
+        '#if PPSSPP_PLATFORM(IOS) && !PPSSPP_PLATFORM(TVOS)\n'
+        '#include "ios/ZweiTouch/ios/InventoryRender.inc"\n#endif\n' + hook +
+        '\n#if PPSSPP_PLATFORM(IOS) && !PPSSPP_PLATFORM(TVOS)\n'
+        '    if (g_pendingScreenshot.path.empty() && ZweiProcessInventory()) return true;\n#endif'))
     overlay = "ios/ZweiTouch/ios/ZTouchOverlay.mm"
     cmake_text = replace_once(cmake_text, "\t\t\tios/CameraHelper.h",
         f"\t\t\t{overlay}\n\t\t\tios/CameraHelper.h")
